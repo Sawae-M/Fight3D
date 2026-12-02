@@ -58,7 +58,7 @@ namespace Fight3D
             var mat = new Material(FxMat) { color = color };  // この演出だけの色(薄くしていくため)
 
             // 光の玉: ぱっと広がって消える
-            var flash = MakePart(PrimitiveType.Sphere, root.transform, mat);
+            var flash = MakeFxPart(PrimitiveType.Sphere, root.transform, mat);
             LMotion.Create(0f, 1f, FlashTime)
                 .WithEase(Ease.OutQuad)
                 .Bind(flash.transform, (k, t) => t.localScale = Vector3.one * (FlashSize * scale * (0.3f + 0.7f * k)))
@@ -72,7 +72,7 @@ namespace Fight3D
                 dirs[i] = Random.onUnitSphere;
                 dirs[i].y = Mathf.Abs(dirs[i].y) * 0.6f + 0.1f;  // 少し上向きに飛ばす
                 dirs[i].Normalize();
-                sparks[i] = MakePart(PrimitiveType.Cube, root.transform, mat).transform;
+                sparks[i] = MakeFxPart(PrimitiveType.Cube, root.transform, mat).transform;
                 sparks[i].rotation = Quaternion.LookRotation(dirs[i]);
             }
             LMotion.Create(0f, 1f, SparkTime)
@@ -133,8 +133,11 @@ namespace Fight3D
             return trail;
         }
 
+        /// <summary>光る演出用のマテリアルを、この演出だけの色で作る(薄くしていくため)。マテリアルが無ければ null</summary>
+        public static Material NewFxMaterial(Color color) => FxMat != null ? new Material(FxMat) { color = color } : null;
+
         /// <summary>演出の部品を作る(当たり判定は外し、影も落とさない)</summary>
-        static GameObject MakePart(PrimitiveType type, Transform parent, Material mat)
+        public static GameObject MakeFxPart(PrimitiveType type, Transform parent, Material mat)
         {
             var go = GameObject.CreatePrimitive(type);
             Object.Destroy(go.GetComponent<Collider>());
