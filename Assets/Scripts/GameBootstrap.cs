@@ -102,6 +102,7 @@ namespace Fight3D
             fighter.Kit = id == CharacterId.Gouga ? new GougaSkills() : (CharacterKit)new KagetsuSkills();
             fighter.SwordPivot = swordPivot;
             fighter.StartPosition = position;
+            MoveFx.Attach(fighter);  // 技・スキルごとの演出
             if (hasModel)
             {
                 fighter.HasAnimatedModel = true;

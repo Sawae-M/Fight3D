@@ -42,7 +42,7 @@ namespace Fight3D.Tests
 
             var seen = animators.ToDictionary(a => a, a => new List<string>());
             float t = 0f, nextShot = 0f, nextFxShot = 0f;
-            int shot = 0, fxShot = 0, sparkFrames = 0, trailFrames = 0;
+            int shot = 0, fxShot = 0, sparkFrames = 0, trailFrames = 0, moveFxFrames = 0;
             while (t < PlaySeconds)
             {
                 foreach (var a in animators)
@@ -53,8 +53,11 @@ namespace Fight3D.Tests
                 // 攻撃の演出: 火花が出ている・剣の軌跡が出ているフレームを数え、火花はときどき撮る
                 bool spark = GameObject.Find("HitSpark") != null;
                 if (spark) sparkFrames++;
+                // 技ごとの演出(弧・輪)が出ているか
+                bool moveFx = GameObject.Find("ArcFx") != null || GameObject.Find("RingFx") != null;
+                if (moveFx) moveFxFrames++;
                 if (Object.FindObjectsByType<TrailRenderer>(FindObjectsSortMode.None).Any(tr => tr.emitting)) trailFrames++;
-                if (spark && fxShot < 6 && t >= nextFxShot)
+                if ((spark || moveFx) && fxShot < 8 && t >= nextFxShot)
                 {
                     Capture(Path.Combine(OutFolder, $"fx_{fxShot:00}.png"));
                     fxShot++;
@@ -78,10 +81,11 @@ namespace Fight3D.Tests
                 sb.AppendLine($"== {kv.Key.name}: {distinct.Count} 種類 [{string.Join(", ", distinct)}]");
                 sb.AppendLine("順番: " + string.Join(" > ", kv.Value.Take(80)));
             }
-            sb.AppendLine($"演出: 火花が出ていたフレーム {sparkFrames} / 剣の軌跡が出ていたフレーム {trailFrames}");
+            sb.AppendLine($"演出: 火花が出ていたフレーム {sparkFrames} / 剣の軌跡が出ていたフレーム {trailFrames} / 技ごとの演出(弧・輪)が出ていたフレーム {moveFxFrames}");
             File.WriteAllText(Path.Combine(OutFolder, "clips.txt"), sb.ToString());
 
             Assert.Greater(sparkFrames, 0, "攻撃が当たったのに火花が一度も出ていない");
+            Assert.Greater(moveFxFrames, 0, "技ごとの演出(弧・輪)が一度も出ていない");
             Assert.Greater(trailFrames, 0, "カゲツの剣の軌跡が一度も出ていない");
             foreach (var kv in seen)
                 Assert.GreaterOrEqual(kv.Value.Distinct().Count(), 3, $"{kv.Key.name} のアニメが3種類も流れていない");

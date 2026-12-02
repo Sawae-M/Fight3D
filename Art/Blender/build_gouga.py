@@ -158,7 +158,9 @@ def build_body(b):
         ((-0.30, 0, 1.62), 0.14),           # 8 右肩
     ]
     b.skin("Torso", torso, chain(torso[:5]) + [(3, 5), (5, 7), (3, 6), (6, 8)], "GG_Fur", region="Chest")
-    b.ball("ChestPatch", (0, -0.205, 1.45), (0.22, 0.05, 0.16), "GG_Belly", "Chest")
+    # 胸の筋肉(左右2つの明るい毛の盛り上がり。2026-12-02 作り込み)
+    for s in (1, -1):
+        b.ball(f"Pec{s}", (s * 0.105, -0.205, 1.465), (0.12, 0.05, 0.10), "GG_Belly", "Chest", rot=(0, s * 10, 0))
     b.ball("BellyPatch", (0, -0.235, 1.14), (0.22, 0.05, 0.18), "GG_Belly", "Spine")    # 胸の月蝕のメダル
     b.disc("Medal", (0, -0.258, 1.45), 0.06, 0.02, "GG_Eclipse", "Chest", rot=(90, 0, 0))
     b.ring("MedalRing", (0, -0.258, 1.45), 0.062, 0.009, "GG_Gold", "Chest", rot=(90, 0, 0))
@@ -184,7 +186,8 @@ def build_body(b):
         b.ring(f"GauntletBand{side}", (s * 0.735, 0, y), 0.13, 0.016, "GG_Crimson", f"{side}LowerArm", rot=(0, 90, 0))
         b.box(f"Fist{side}", (s * 1.02, -0.005, y), (0.17, 0.17, 0.16), "GG_Rock", f"{side}Hand")
         for i, dy in enumerate((-0.055, 0.0, 0.055)):  # こぶしの爪
-            b.box(f"Claw{side}{i}", (s * 1.11, dy, y + 0.05), (0.04, 0.025, 0.03), "GG_Dark", f"{side}Hand")
+            b.limb(f"Claw{side}{i}", (s * 1.10, dy, y + 0.05), (s * 1.16, dy, y + 0.025), 0.017, 0.002, "GG_Cream",
+                   f"{side}Hand", seg=6)  # こぶしから出る白い爪
     # 左肩だけの岩の肩当て(2枚重ね)
     b.box("ShoulderRock", (0.38, 0, 1.76), (0.30, 0.30, 0.12), "GG_Rock", "LeftUpperArm", rot=(0, -18, 0))
     b.box("ShoulderRock2", (0.48, 0, 1.70), (0.22, 0.26, 0.09), "GG_Rock", "LeftUpperArm", rot=(0, -35, 8))
@@ -208,11 +211,48 @@ def build_body(b):
             b.box(f"ToeClaw{side}{i}", (x + dx, -0.225, 0.05), (0.03, 0.03, 0.025), "GG_Dark", f"{side}Toes")
 
 
+def build_details(b):
+    """筋肉・毛の房・岩の凹凸・装飾など、体の作り込み(2026-12-02 追加)。数値はすべて仮。"""
+    import math
+    y = 1.62
+    for side, s in (("Left", 1), ("Right", -1)):
+        # 力こぶ
+        b.ball(f"Bicep{side}", (s * 0.42, -0.045, y + 0.01), (0.085, 0.07, 0.075), "GG_Fur", f"{side}UpperArm")
+        # 二の腕の革ひも
+        b.ring(f"ArmWrap{side}", (s * 0.56, 0, y), 0.098, 0.014, "GG_Rope", f"{side}UpperArm", rot=(0, 90, 0))
+        # 岩の籠手のごつごつ(籠手のまわりに岩のかけらを並べる)
+        for k, ang in enumerate((25, 115, 205, 295)):
+            a = math.radians(ang)
+            x = s * (0.80 if k % 2 == 0 else 0.87)
+            b.box(f"RockChunk{side}{k}", (x, math.cos(a) * 0.14, y + math.sin(a) * 0.14), (0.07, 0.06, 0.05),
+                  "GG_Rock", f"{side}LowerArm", rot=(ang * 0.7, ang, ang * 0.3))
+        # こぶしの甲の岩の突起
+        b.box(f"KnuckleRock{side}", (s * 1.03, -0.005, y + 0.095), (0.09, 0.08, 0.04), "GG_Rock", f"{side}Hand",
+              rot=(8, 0, s * 6))
+        # ふくらはぎの毛の房(すねの布の上)
+        b.limb(f"CalfTuft{side}", (s * 0.20, 0.10, 0.44), (s * 0.21, 0.19, 0.39), 0.04, 0.004, "GG_Fur",
+               f"{side}LowerLeg", seg=6)
+    # 右肩の毛の房(左肩は岩の肩当て)
+    for k, (dz, dx) in enumerate(((0.0, 0.0), (-0.05, 0.03))):
+        b.limb(f"ShoulderTuft{k}", (-0.30 - dx, 0.02, 1.70 + dz), (-0.39 - dx, 0.05, 1.79 + dz), 0.05, 0.004,
+               "GG_Fur", "RightUpperArm", seg=6)
+    # 岩の肩当てに、もう1つかけら
+    b.box("ShoulderRock3", (0.33, 0.07, 1.80), (0.12, 0.12, 0.08), "GG_Rock", "LeftUpperArm", rot=(15, -10, 25))
+    # 背中の毛の逆立ち(背骨に沿って後ろ上へとがる房)
+    for k, (z, bone) in enumerate(((1.18, "Spine"), (1.30, "Spine"), (1.43, "Chest"), (1.55, "Chest"))):
+        b.limb(f"BackTuft{k}", (0, 0.19, z), (0, 0.30, z + 0.08), 0.045, 0.004, "GG_Fur", bone, seg=6)
+    # 縄の帯の結び目と、垂れた縄の先
+    b.ball("RopeKnot", (0.13, -0.255, 1.0), (0.05, 0.035, 0.045), "GG_Rope", "Hips")
+    b.limb("RopeEnd0", (0.14, -0.265, 0.97), (0.16, -0.28, 0.80), 0.015, 0.012, "GG_Rope", "Hips", seg=6)
+    b.limb("RopeEnd1", (0.11, -0.268, 0.97), (0.10, -0.285, 0.83), 0.015, 0.012, "GG_Rope", "Hips", seg=6)
+
+
 def main():
     """ゴウガを作って、FBX・blend・確認画像を書き出す。"""
     b = cb.Builder(COLORS, warp=anime_warp)
     arm = b.armature(BONES, "GougaRig")
     build_body(b)
+    build_details(b)
     b.join("body", "Gouga_Body")
     cb.build_actions(arm, gouga_anims.ANIMS)
     b.export_fbx(FBX_PATH)

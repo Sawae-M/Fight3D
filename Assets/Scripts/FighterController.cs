@@ -54,6 +54,7 @@ namespace Fight3D
 
         // ---- アニメ(CharacterAnimator)が見る用 ----
         public MoveData CurrentMove => current;  // 今出している技(出していなければ null)
+        public int CurrentStartup => curStartup;  // 今の技の「出るまで」のF(仮面解放で短くなる)。演出(MoveFx)が見る
         public int DodgeFrameNow => dodgeFrame;  // 回避の何F目か(回避中でなければ 0)
         public int FramesSinceHitTaken => framesSinceHitTaken;  // 最後に攻撃を受けてからのフレーム数
         public HitEffect LastHitEffect { get; private set; }  // 最後に受けた攻撃の効果(のけぞり・よろけ・浮き)

@@ -198,10 +198,17 @@ def build_body(b):
 
 
 def coat_skirt(b):
-    """腰からひざ下まで広がる上着のすそ。前は大きく割れていて、脚が見える。"""
+    """腰からひざ下まで広がる上着のすそ。前は大きく割れていて、脚が見える。すその縁に赤い縁取り。"""
+    open_tube(b, "CoatSkirt", (0, 0, 1.06), (0, 0.04, 0.50), 0.150, 0.215, "KG_Cloth", 0.012)
+    # すその縁取り(2026-12-02 作り込み): すそと同じ形の、少し大きい細い帯
+    open_tube(b, "CoatHem", (0, 0.037, 0.545), (0, 0.04, 0.50), 0.2135, 0.2185, "KG_Crimson", 0.014)
+
+
+def open_tube(b, name, p0, p1, r0, r1, mat, thickness):
+    """前が割れた筒(上着のすそ・その縁取り用)。腰の骨に付ける。"""
     import bmesh
     import bpy
-    o = b.limb("CoatSkirt", (0, 0, 1.06), (0, 0.04, 0.50), 0.150, 0.215, "KG_Cloth", "Hips", squash=0.8, seg=24)
+    o = b.limb(name, p0, p1, r0, r1, mat, "Hips", squash=0.8, seg=24)
     bm = bmesh.new()
     bm.from_mesh(o.data)
     # 前を向いた面と、上下のふたを消して、前の割れた筒にする
@@ -213,9 +220,45 @@ def coat_skirt(b):
     bpy.context.view_layer.objects.active = o
     o.select_set(True)
     mod = o.modifiers.new("Solidify", "SOLIDIFY")
-    mod.thickness = 0.012
+    mod.thickness = thickness
     bpy.ops.object.modifier_apply(modifier="Solidify")
     o.select_set(False)
+
+
+def axis_band(b, name, p0, p1, t, width, radius, mat, bone):
+    """p0→p1 の線の上(割合 t の所)に、線を囲む短い輪(鞘の金具など)を付ける。"""
+    from mathutils import Vector
+    a, c = Vector(p0), Vector(p1)
+    d = (c - a).normalized()
+    mid = a + (c - a) * t
+    b.limb(name, mid - d * width / 2, mid + d * width / 2, radius, radius, mat, bone, seg=10)
+
+
+def build_details(b):
+    """服の重なり・縁取り・装飾など、体の作り込み(2026-12-02 追加)。数値はすべて仮。"""
+    # 上着の前の合わせ(着物のように左を上に重ねる、赤い縁取り)
+    b.limb("CollarL", (0.13, -0.055, 1.505), (-0.035, -0.106, 1.285), 0.012, 0.010, "KG_Crimson", "Chest", seg=6)
+    b.limb("CollarR", (-0.13, -0.055, 1.505), (0.03, -0.103, 1.30), 0.011, 0.009, "KG_Crimson", "Chest", seg=6)
+    # 背中の月蝕の紋
+    b.disc("BackEmblem", (0.07, 0.098, 1.22), 0.04, 0.006, "KG_Eclipse", "Spine", rot=(90, 0, 0))  # 襟巻きのすその横
+    b.ring("BackEmblemRing", (0.07, 0.099, 1.22), 0.043, 0.005, "KG_Gold", "Spine", rot=(90, 0, 0))
+    # 上着のすその後ろのしわ(細い暗い線)
+    for k, x in enumerate((-0.07, 0.0, 0.07)):
+        b.limb(f"SkirtFold{k}", (x, 0.134, 1.0), (x * 1.4, 0.206, 0.56), 0.004, 0.004, "KG_Black", "Hips", seg=5)
+    for side, s in (("Left", 1), ("Right", -1)):
+        # 袖口の赤い縁取り(籠手の手前)
+        b.ring(f"Cuff{side}", (s * 0.505, 0, 1.50), 0.049, 0.008, "KG_Crimson", f"{side}LowerArm", rot=(0, 90, 0))
+        # 手の甲の金属の板
+        b.box(f"KnucklePlate{side}", (s * 0.79, -0.002, 1.513), (0.04, 0.034, 0.008), "KG_Metal", f"{side}Hand")
+        # ひざ当てと、長靴のベルト
+        b.ball(f"KneeGuard{side}", (s * 0.10, -0.056, 0.55), (0.038, 0.02, 0.042), "KG_Metal", f"{side}LowerLeg")
+        for k, z in enumerate((0.33, 0.20)):
+            b.ring(f"BootStrap{side}{k}", (s * 0.10, 0.028, z), 0.051, 0.007, "KG_Crimson", f"{side}LowerLeg")
+    # 左の腰に下げた空の鞘(剣は右手に持っている)。斜め後ろに伸びる
+    top, end = (0.165, -0.02, 1.04), (0.24, 0.30, 0.50)
+    b.limb("Scabbard", top, end, 0.024, 0.017, "KG_Black", "Hips", seg=10)
+    for k, t in enumerate((0.04, 0.45, 0.96)):
+        axis_band(b, f"ScabbardRing{k}", top, end, t, 0.025, 0.028 - 0.006 * t, "KG_Gold", "Hips")
 
 
 # ---------------------------------------------------------------
@@ -363,6 +406,7 @@ def main():
     arm = b.armature(BONES, "KagetsuRig")
     build_body(b)
     build_gear(b)
+    build_details(b)
     b.join("body", "Kagetsu_Body")
     b.join("sword", "Kagetsu_Sword")
     cb.build_actions(arm, kagetsu_anims.ANIMS)
